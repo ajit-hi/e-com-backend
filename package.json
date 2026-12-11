@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch index.ts",
-    "create-migration-file": "tsx scripts/create-migration-file.ts"
+    "create-migration-file": "tsx scripts/create-migration-file.ts",
+    "migrate": "tsx scripts/migrate.ts"
   },
   "keywords": [],
   "author": "",
