@@ -81,8 +81,11 @@ describe("test new migration files timestamp ordering", () => {
 });
 
 describe("test if applied files are changed", async () => {
-  const setupTempDir = async () => {
+  const setupTempDir = async (t: TestContext) => {
     const dir = await mkdtemp(path.join(tmpdir(), "migrations-"));
+    t.after(async () => {
+      await rm(dir, { recursive: true, force: true });
+    });
     const tmpMigrationsPath = path.join(
       process.cwd(),
       "test/fixtures/migrations",
@@ -122,19 +125,16 @@ describe("test if applied files are changed", async () => {
     };
   };
   test("should return success true if the files are unchanged", async (t: TestContext) => {
-    const { migrationRows, dir, availableFiles } = await setupTempDir();
+    const { migrationRows, dir, availableFiles } = await setupTempDir(t);
     const result = await validateEarlierFilesUnchanged(
       migrationRows,
       availableFiles,
       dir,
     );
     t.assert.deepStrictEqual(result, { success: true });
-    t.after(async () => {
-      await rm(dir, { recursive: true, force: true });
-    });
   });
   test("should return error when any of applied file is deleted", async (t: TestContext) => {
-    const { dir, migrationRows, availableFiles } = await setupTempDir();
+    const { dir, migrationRows, availableFiles } = await setupTempDir(t);
     const result = await validateEarlierFilesUnchanged(
       migrationRows,
       availableFiles.slice(0, 4),
@@ -144,12 +144,9 @@ describe("test if applied files are changed", async () => {
       error: `Missing applied file - ${availableFiles[4]}`,
       success: false,
     });
-    t.after(async () => {
-      await rm(dir, { recursive: true, force: true });
-    });
   });
   test("should return error when any of applied file's content is changed", async (t: TestContext) => {
-    const { dir, migrationRows, availableFiles } = await setupTempDir();
+    const { dir, migrationRows, availableFiles } = await setupTempDir(t);
     const file5Path = path.join(dir, availableFiles[4]!);
     await writeFile(file5Path, "-- Adding a comment to change file hash", {
       flag: "a",
@@ -163,9 +160,6 @@ describe("test if applied files are changed", async () => {
     t.assert.deepStrictEqual(result, {
       error: `File content changed on disk - ${availableFiles[4]}`,
       success: false,
-    });
-    t.after(async () => {
-      await rm(dir, { recursive: true, force: true });
     });
   });
 });
