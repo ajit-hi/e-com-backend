@@ -15,6 +15,7 @@ import { readFile } from "node:fs/promises";
 export async function validateEarlierFilesUnchanged(
   migrationRows: MigrationRow[],
   availableFiles: string[],
+  migrationsDir: string = "migrations",
 ): Promise<{ error?: string; success: boolean }> {
   const availableFilesSet = new Set(availableFiles);
   // check for deleted file
@@ -26,7 +27,7 @@ export async function validateEarlierFilesUnchanged(
   // check for changed file
   for (const { filename, checksum } of migrationRows) {
     const currentChecksum = await getFileHash(
-      path.join("migrations", filename),
+      path.join(migrationsDir, filename),
     );
     if (checksum !== currentChecksum) {
       return {
@@ -51,7 +52,12 @@ export async function getMigrationRows(client: PoolClient) {
   );
   return rows;
 }
-
+/**
+ *
+ * @param migrationFiles All .sql files inside the migration folder
+ * @param migrationRows Migrated files records present inside the migration table
+ * @returns Files that are added since the last migration were applied.
+ */
 export function getUnappliedMigrationFiles(
   migrationFiles: string[],
   migrationRows: MigrationRow[],
