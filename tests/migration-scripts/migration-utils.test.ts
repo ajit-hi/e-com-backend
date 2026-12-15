@@ -1,15 +1,26 @@
-import { describe, test, type TestContext } from "node:test";
+import { after, describe, test, type TestContext } from "node:test";
 import path from "node:path";
 import {
+  createMigrationsTableIfDoesNotExist,
   getAppliedFiles,
+  getMigrationRows,
   getUnappliedMigrationFiles,
   validateEarlierFilesUnchanged,
   validateNewFilesOrdering,
-} from "./migration-utils";
-import type { MigrationRow } from "../types/migrations";
+} from "../../lib/migration-utils";
+import type { MigrationRow } from "../../types/migrations";
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { getFileHash } from "./utils";
+import { getFileHash } from "../../lib/utils";
+import { Pool } from "pg";
+
+const pool = new Pool({
+  database: process.env.db_name,
+  user: process.env.db_user,
+  password: process.env.db_password,
+});
+
+after(async () => await pool.end());
 
 const migrationFiles = [
   "1797053971500_create_users.sql",
@@ -88,7 +99,7 @@ describe("test if applied files are changed", async () => {
     });
     const tmpMigrationsPath = path.join(
       process.cwd(),
-      "test/fixtures/migrations",
+      "tests/fixtures/migrations",
     );
     await cp(tmpMigrationsPath, dir, { recursive: true });
     const file1 = "1797067011031_users.sql";
@@ -162,4 +173,34 @@ describe("test if applied files are changed", async () => {
       success: false,
     });
   });
+});
+
+test("createMigrationsTableIfDoesNotExist: should create table in the database", async (t: TestContext) => {
+  const client = await pool.connect();
+  await createMigrationsTableIfDoesNotExist(client);
+  const result = await client.query("select * from migrations");
+  t.assert.deepStrictEqual(result.rows, []);
+  t.after(async () => {
+    client.release();
+  });
+});
+
+test("getMigrationRows", async (t: TestContext) => {
+  const client = await pool.connect();
+  t.after(async () => {
+    try {
+      await client.query("rollback");
+    } finally {
+      client.release();
+    }
+  });
+  await createMigrationsTableIfDoesNotExist(client);
+  await client.query("begin");
+  await client.query(
+    "insert into migrations (filename, checksum) values ('1797067011031_users.sql', 'shaSDFsdsadfasdf')",
+  );
+  const rows = await getMigrationRows(client);
+  t.assert.deepStrictEqual(rows, [
+    { filename: "1797067011031_users.sql", checksum: "shaSDFsdsadfasdf" },
+  ]);
 });

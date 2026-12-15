@@ -33,7 +33,7 @@ async function migrate() {
       migrationRows,
     );
     if (!unappliedFiles.length) {
-      console.log("No files to migrate");
+      console.info("No files to migrate");
       return;
     }
     const unappliedFilesOrderValidation = validateNewFilesOrdering(
