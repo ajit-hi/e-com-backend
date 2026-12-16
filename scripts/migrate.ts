@@ -27,6 +27,7 @@ async function migrate() {
     const validationStatus = await validateEarlierFilesUnchanged(
       migrationRows,
       migrationFiles,
+      migrationsDir,
     );
 
     if (validationStatus.error) {
