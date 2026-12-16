@@ -111,12 +111,13 @@ export function validateNewFilesOrdering(
 export async function applyMigrations(
   unappliedFiles: string[],
   client: PoolClient,
+  migrationsDir: string = "migrations",
 ) {
   try {
     await client.query("begin");
     unappliedFiles.sort();
     for (const file of unappliedFiles) {
-      const filePath = path.join("migrations", file);
+      const filePath = path.join(migrationsDir, file);
       const hash = await getFileHash(filePath);
       const query = await readFile(filePath, "utf-8");
       await client.query(query);

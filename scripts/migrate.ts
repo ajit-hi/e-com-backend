@@ -11,12 +11,17 @@ import {
   validateNewFilesOrdering,
 } from "../lib/migration-utils";
 
+const migrationsDir = process.env.migrations_dir;
+if (!migrationsDir) {
+  throw new Error("migrations_dir is not set");
+}
+
 async function migrate() {
   const client = await pool.connect();
   try {
     await createMigrationsTableIfDoesNotExist(client);
 
-    let migrationFiles = await readdir("migrations");
+    let migrationFiles = await readdir(migrationsDir!);
     migrationFiles = migrationFiles.filter((file) => file.endsWith(".sql"));
     const migrationRows = await getMigrationRows(client);
     const validationStatus = await validateEarlierFilesUnchanged(
@@ -45,7 +50,7 @@ async function migrate() {
       throw new Error(unappliedFilesOrderValidation.error);
     }
 
-    await applyMigrations(unappliedFiles, client);
+    await applyMigrations(unappliedFiles, client, migrationsDir!);
   } finally {
     client.release();
     await pool.end();

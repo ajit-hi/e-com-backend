@@ -13,14 +13,9 @@ import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { getFileHash } from "../../lib/utils";
 import { Pool } from "pg";
+import { getPgPoolTest, pgClientTest } from "../fixtures/pg-client";
 
-const pool = new Pool({
-  database: process.env.db_name,
-  user: process.env.db_user,
-  password: process.env.db_password,
-});
-
-after(async () => await pool.end());
+const pool = getPgPoolTest();
 
 const migrationFiles = [
   "1797053971500_create_users.sql",
@@ -176,26 +171,15 @@ describe("test if applied files are changed", async () => {
 });
 
 test("createMigrationsTableIfDoesNotExist: should create table in the database", async (t: TestContext) => {
-  const client = await pool.connect();
+  const client = await pgClientTest(t, pool);
   await createMigrationsTableIfDoesNotExist(client);
   const result = await client.query("select * from migrations");
   t.assert.deepStrictEqual(result.rows, []);
-  t.after(async () => {
-    client.release();
-  });
 });
 
 test("getMigrationRows", async (t: TestContext) => {
-  const client = await pool.connect();
-  t.after(async () => {
-    try {
-      await client.query("rollback");
-    } finally {
-      client.release();
-    }
-  });
+  const client = await pgClientTest(t, pool);
   await createMigrationsTableIfDoesNotExist(client);
-  await client.query("begin");
   await client.query(
     "insert into migrations (filename, checksum) values ('1797067011031_users.sql', 'shaSDFsdsadfasdf')",
   );
