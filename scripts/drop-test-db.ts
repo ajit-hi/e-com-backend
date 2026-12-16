@@ -4,14 +4,20 @@ const pool = new Pool({
   user: process.env.db_user,
   password: process.env.db_password,
 });
-const client = await pool.connect();
 async function dropTestDb() {
   // Connect to db using user who has privilege to create test db, creat test user, provide privilege to user
-  await client.query(
-    `drop database if exists ${escapeIdentifier(process.env.db_name!)}`,
-  );
-  client.release();
-  await pool.end();
+  const client = await pool.connect();
+  try {
+    await client.query(
+      `drop database if exists ${escapeIdentifier(process.env.db_name!)}`,
+    );
+  } finally {
+    client.release();
+  }
 }
 
-dropTestDb();
+try {
+  await dropTestDb();
+} finally {
+  await pool.end();
+}
