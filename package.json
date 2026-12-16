@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "pretest": "node --import tsx --import ./lib/load-ci-env.ts ./scripts/create-test-db.ts",
-    "test": "node --experimental-test-coverage --test-coverage-exclude='**/*.test.ts'  --import tsx --import ./lib/load-ci-env.ts --test '**/*.test.ts'",
+    "test": "node --experimental-test-coverage --experimental-test-module-mocks --test-coverage-exclude='**/*.test.ts'  --import tsx --import ./lib/load-ci-env.ts --test --test-concurrency=1 '**/*.test.ts'",
     "posttest": "node --import tsx --import ./lib/load-ci-env.ts ./scripts/drop-test-db.ts",
     "pretest-migration-scripts": "node --import tsx --import ./lib/load-ci-env.ts ./scripts/create-test-db.ts",
-    "test-migration-scripts": "node --experimental-test-coverage --test-coverage-exclude 'tests/*/*'  --import tsx --import ./lib/load-ci-env.ts --test --test-concurrency=1 'tests/migration-scripts/*.test.ts'",
+    "test-migration-scripts": "node --experimental-test-coverage --experimental-test-module-mocks --test-coverage-exclude 'tests/*/*'  --import tsx --import ./lib/load-ci-env.ts --test --test-concurrency=1 'tests/migration-scripts/*.test.ts'",
     "posttest-migration-scripts": "node --import tsx --import ./lib/load-ci-env.ts ./scripts/drop-test-db.ts",
     "dev": "tsx watch index.ts",
     "create-migration-file": "tsx scripts/create-migration-file.ts",
