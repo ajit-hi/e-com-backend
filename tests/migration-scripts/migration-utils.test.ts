@@ -1,4 +1,4 @@
-import { after, describe, test, type TestContext } from "node:test";
+import { describe, test, type TestContext } from "node:test";
 import path from "node:path";
 import {
   createMigrationsTableIfDoesNotExist,
@@ -12,7 +12,6 @@ import type { MigrationRow } from "../../types/migrations";
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { getFileHash } from "../../lib/utils";
-import { Pool } from "pg";
 import { getPgPoolTest, pgClientTest } from "../fixtures/pg-client";
 
 const pool = getPgPoolTest();
